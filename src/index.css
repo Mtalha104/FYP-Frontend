@@ -1,0 +1,24 @@
+@import "tailwindcss";
+/* GoldPAS design tokens: vault-green ink + bullion gold on warm ivory */
+@theme {
+  --color-ink: #0B1F1A;        /* sidebar, headings on light */
+  --color-forest: #12352C;     /* raised dark surfaces */
+  --color-gold: #B8893B;       /* primary accent / CTA */
+  --color-gold-deep: #8F6A27;  /* hover, text-on-ivory gold */
+  --color-gold-soft: #EBDDB4;  /* tints, highlights */
+  --color-ivory: #F7F4EC;      /* app background */
+  --color-paper: #FFFFFF;      /* cards */
+  --color-line: #E4DDCB;       /* borders */
+  --color-body: #1A2420;
+  --color-muted: #6B7468;
+  --color-ok: #2F7D5B; --color-warn: #C27A1A; --color-bad: #B3402F; --color-info: #2F5D8A;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-card: 14px;
+}
+html, body, #root { height: 100%; }
+body { background: var(--color-ivory); color: var(--color-body); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
