@@ -50,6 +50,19 @@ export const rpcDisplay = (url?: string | null): string => {
   return url.replace(/^https?:\/\//i, '').replace(/\/$/, '')
 }
 
+/** Public block explorer for known chains (local chains have none). */
+const EXPLORERS: Record<number, string> = {
+  1: 'https://etherscan.io',
+  11155111: 'https://sepolia.etherscan.io',
+  17000: 'https://holesky.etherscan.io',
+  137: 'https://polygonscan.com',
+  80002: 'https://amoy.polygonscan.com',
+}
+export const explorerTxUrl = (chainId?: number | null, hash?: string | null): string | null =>
+  chainId && hash && EXPLORERS[chainId] ? `${EXPLORERS[chainId]}/tx/${hash}` : null
+export const explorerAddressUrl = (chainId?: number | null, address?: string | null): string | null =>
+  chainId && address && EXPLORERS[chainId] ? `${EXPLORERS[chainId]}/address/${address}` : null
+
 export const actionLabel = (s?: string | null): string => {
   if (!s) return '—'
   return s.replaceAll('_', ' ')

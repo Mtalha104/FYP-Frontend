@@ -6,12 +6,47 @@ import {
   CumulativeLedgerChart,
   LifecycleInspector,
   filterTransactions,
+  resolveSearch,
+  explorerPath,
+  type GoldBar,
+  type MintRecord,
 } from '../features/blockchain/blockchain'
 import { registerTxInspector } from '../lib/navigation'
+import { useAuth } from '../store/auth-store'
 import type { BlockchainSummary, BlockchainTransaction } from '../types/blockchain'
 
 const TX_MINT = '0x1111222233334444555566667777888899990000aaaabbbbccccddddeeeeffff'
 const TX_BAR = '0xaaaa222233334444555566667777888899990000aaaabbbbccccddddeeee9999'
+
+const WALLET = '0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc'
+
+const MOCK_BARS: GoldBar[] = [
+  {
+    id: 1,
+    serial_number: 'PK-KHI-2026-110',
+    gross_weight_grams: '24.0000',
+    fine_weight_grams: '24.0000',
+    status: 'VERIFIED',
+    onchain_bar_id: '0x9008001bfd431f42c718f2ebb57e7d7d367ecc8ccde90812cdc494ec898b688e',
+    tx_hash: TX_BAR,
+    created_at: '2026-01-01T00:00:00Z',
+    verified_at: '2026-01-01T00:05:00Z',
+  },
+  {
+    id: 2,
+    serial_number: 'PK-KHI-2026-111',
+    gross_weight_grams: '10.0000',
+    fine_weight_grams: '9.9990',
+    status: 'PENDING_VERIFICATION',
+    onchain_bar_id: null,
+    tx_hash: null,
+    created_at: '2026-01-02T00:00:00Z',
+  },
+]
+
+const MOCK_MINTS: MintRecord[] = [
+  { id: 1, gold_bar_id: 1, recipient_wallet: WALLET, minted_grams: '10.0000', tx_hash: TX_MINT, created_at: '2026-01-01T00:10:00Z' },
+]
 
 const MOCK_SUMMARY: BlockchainSummary = {
   chain_connected: true,
@@ -237,16 +272,17 @@ describe('Blockchain Explorer & 5-Stage Lifecycle Suite', () => {
         <Card className="bg-forest border-forest text-white">Custom Forest Card</Card>
       </div>,
     )
-    const cards = container.querySelectorAll('.rounded-\\[14px\\]')
+    const cards = container.querySelectorAll('.rounded-2xl')
     expect(cards).toHaveLength(3)
     cards.forEach((el) => {
-      expect(el.className).toContain('bg-forest')
+      expect(el.className).toMatch(/gp-hero-tile|bg-forest/)
       expect(el.className).not.toContain('bg-paper')
       expect(el.className).not.toContain('border-line')
     })
   })
 
   it('shows explicit Transaction Not Found state for unknown ?tx= deep-links and clears cleanly', async () => {
+    useAuth.setState({ token: 'test-token' })
     const UNKNOWN = '0xdeadbeef0000111122223333444455556666777788889999aaaabbbbccccdddd'
     window.history.replaceState({}, '', `/app/blockchain?tx=${UNKNOWN}`)
 
@@ -282,21 +318,40 @@ describe('Blockchain Explorer & 5-Stage Lifecycle Suite', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('renders full BlockchainExplorer telemetry, volume metrics, filters, and inspector end-to-end', async () => {
+  it('uses the public API for visitors and the full API when signed in', () => {
+    expect(explorerPath('/api/blockchain/summary', true)).toBe('/api/public/explorer/summary')
+    expect(explorerPath('/api/blockchain/transactions?limit=200', true)).toBe('/api/public/explorer/transactions?limit=200')
+    expect(explorerPath(`/api/blockchain/transactions/${TX_MINT}`, true)).toBe(`/api/public/explorer/transactions/${TX_MINT}`)
+    expect(explorerPath('/api/custody/bars', true)).toBe('/api/public/explorer/bars')
+    expect(explorerPath('/api/tokenization/mints?limit=200', true)).toBe('/api/public/explorer/mints?limit=200')
+    expect(explorerPath('/api/custody/bars', false)).toBe('/api/custody/bars')
+  })
+
+  it('resolves searches to bars, transactions, blocks and wallets', () => {
+    expect(resolveSearch('', MOCK_BARS, MOCK_TXS, MOCK_MINTS).kind).toBe('empty')
+    const bar = resolveSearch('pk-khi-2026-110', MOCK_BARS, MOCK_TXS, MOCK_MINTS)
+    expect(bar.kind === 'bar' && bar.bar.id).toBe(1)
+    expect(resolveSearch('PK-KHI', MOCK_BARS, MOCK_TXS, MOCK_MINTS).kind).toBe('bars')
+    expect(resolveSearch(TX_MINT, MOCK_BARS, MOCK_TXS, MOCK_MINTS).kind).toBe('tx')
+    const blk = resolveSearch('#10', MOCK_BARS, MOCK_TXS, MOCK_MINTS)
+    expect(blk.kind === 'block' && blk.txs.map((t) => t.tx_hash)).toEqual([TX_BAR])
+    const w = resolveSearch(WALLET, MOCK_BARS, MOCK_TXS, MOCK_MINTS)
+    expect(w.kind === 'wallet' && w.mints.length).toBe(1)
+    expect(resolveSearch('NOPE-999', MOCK_BARS, MOCK_TXS, MOCK_MINTS).kind).toBe('none')
+  })
+
+  it('searches a bar serial and answers on-chain and minted questions, then opens a transaction', async () => {
+    useAuth.setState({ token: 'test-token' })
+    window.history.replaceState({}, '', '/app/blockchain')
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
       let payload: unknown = MOCK_SUMMARY
-      if (url.includes(`/api/blockchain/transactions/${TX_BAR}`)) {
-        payload = MOCK_TXS[1]
-      } else if (url.includes(`/api/blockchain/transactions/${TX_MINT}`)) {
-        payload = MOCK_TXS[0]
-      } else if (url.includes('/api/blockchain/transactions')) {
-        payload = MOCK_TXS
-      }
-      return new Response(JSON.stringify(payload), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })
+      if (url.includes(`/api/blockchain/transactions/${TX_MINT}`)) payload = MOCK_TXS[0]
+      else if (url.includes('/api/blockchain/transactions')) payload = MOCK_TXS
+      else if (url.includes('/api/custody/bars')) payload = MOCK_BARS
+      else if (url.includes('/api/tokenization/mints')) payload = MOCK_MINTS
+      else if (url.includes('/api/lookups/master')) payload = { vaults: [], refiners: [], purities: [] }
+      return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } })
     })
 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -306,24 +361,20 @@ describe('Blockchain Explorer & 5-Stage Lifecycle Suite', () => {
       </QueryClientProvider>,
     )
 
-    await waitFor(() => {
-      expect(screen.getByText('RPC CONNECTED')).toBeInTheDocument()
-    })
+    await waitFor(() => expect(screen.getByText('Network live')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getAllByText('PK-KHI-2026-110').length).toBeGreaterThan(0))
+    expect(screen.getByText('1 of 2')).toBeInTheDocument()
 
-    expect(screen.getByText(/127\.0\.0\.1:8545 · Chain 31337/i)).toBeInTheDocument()
-    expect(screen.getByText('Rs. 1,425,000')).toBeInTheDocument()
-    expect(screen.getByText('Mined in Block #14')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Search the blockchain'), { target: { value: 'PK-KHI-2026-110' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 
-    // Filter by CUSTODY module button
-    const searchInput = screen.getByLabelText('Search blockchain transactions')
-    fireEvent.change(searchInput, { target: { value: 'checker@goldpas.pk' } })
-    expect(screen.getByText('0xaaaa22…ee9999')).toBeInTheDocument()
-    expect(screen.queryByText('treasury@goldpas.pk')).toBeInTheDocument() // still in active inspector until new row clicked
+    expect(screen.getByText('Recorded on blockchain?')).toBeInTheDocument()
+    expect(screen.getByText('Partly')).toBeInTheDocument()
+    expect(window.location.search).toBe('?q=PK-KHI-2026-110')
 
-    // Click the filtered CUSTODY row to switch inspector to Block #10
-    fireEvent.click(screen.getByText('0xaaaa22…ee9999'))
-    await waitFor(() => {
-      expect(screen.getByText('Mined in Block #10')).toBeInTheDocument()
-    })
+    fireEvent.click(screen.getByRole('button', { name: /Back to explorer/i }))
+    fireEvent.click(screen.getAllByText('0x111122…eeffff')[0])
+    await waitFor(() => expect(screen.getByText('Transaction hash')).toBeInTheDocument())
+    expect(window.location.search).toBe(`?tx=${TX_MINT}`)
   })
 })

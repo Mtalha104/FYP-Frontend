@@ -1,5 +1,5 @@
-# GoldPAS Frontend
-React + Vite + TypeScript UI for the GoldPAS gold-backed RWA platform. Backend: https://github.com/Mtalha104/goldpas-rwa-backend
+# Amanat Frontend
+React + Vite + TypeScript UI for the Amanat gold-backed RWA platform (formerly GoldPAS). Backend: https://github.com/Mtalha104/goldpas-rwa-backend
 
 ## Run
 1. Start the backend (see its README) on http://localhost:8000 — `CORS_ORIGINS=["http://localhost:5173"]` is already its default.

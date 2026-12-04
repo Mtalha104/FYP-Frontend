@@ -11,8 +11,10 @@ export const useLogin = () =>
       api<any>('/api/iam/login', { method: 'POST', body: b, auth: false }),
   })
 
-export const useGet = <T = any>(path: string, enabled = true) =>
-  useQuery({ queryKey: [path], queryFn: () => api<T>(path), enabled })
+export const useGet = <T = any>(path: string, enabled = true, refetchMs?: number) =>
+  useQuery({ queryKey: [path], queryFn: () => api<T>(path), enabled, refetchInterval: refetchMs })
+
+export const LIVE_GOLD = '/api/lookups/gold-rate/live'
 
 /** POST JSON or FormData. `path` may depend on the payload; `refresh` lists GET paths to refetch. */
 export function usePost(path: string | ((v: any) => string), refresh: string[] = []) {
@@ -23,7 +25,7 @@ export function usePost(path: string | ((v: any) => string), refresh: string[] =
       return api<any>(p, { method: 'POST', ...(v.form ? { form: v.form } : { body: v }) })
     },
     onSuccess: () => {
-      ;[...refresh, KPIS, '/api/logs', BLOCKCHAIN_SUMMARY].forEach((k) =>
+      ;[...refresh, KPIS, '/api/logs', BLOCKCHAIN_SUMMARY, '/api/lookups/gold-rate', '/api/portfolio/me'].forEach((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       )
       qc.invalidateQueries({

@@ -12,7 +12,7 @@ import {
   whenFull,
 } from '../lib/formatters'
 
-describe('GoldPAS institutional formatters', () => {
+describe('Amanat formatters', () => {
   it('coerces backend Decimal strings and guards invalid inputs', () => {
     expect(n('1000.2500')).toBe(1000.25)
     expect(n(42)).toBe(42)

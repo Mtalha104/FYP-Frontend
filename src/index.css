@@ -1,24 +1,305 @@
+@import "./styles/tokens.css";
 @import "tailwindcss";
-/* GoldPAS design tokens: vault-green ink + bullion gold on warm ivory */
+
 @theme {
-  --color-ink: #0B1F1A;        /* sidebar, headings on light */
-  --color-forest: #12352C;     /* raised dark surfaces */
-  --color-gold: #B8893B;       /* primary accent / CTA */
-  --color-gold-deep: #8F6A27;  /* hover, text-on-ivory gold */
-  --color-gold-soft: #EBDDB4;  /* tints, highlights */
-  --color-ivory: #F7F4EC;      /* app background */
-  --color-paper: #FFFFFF;      /* cards */
-  --color-line: #E4DDCB;       /* borders */
-  --color-body: #1A2420;
-  --color-muted: #6B7468;
-  --color-ok: #2F7D5B; --color-warn: #C27A1A; --color-bad: #B3402F; --color-info: #2F5D8A;
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-ink: #0B1220;
+  --color-forest: #0B2545;
+  --color-forest-hover: #143762;
+  --color-forest-deep: #061A33;
+  --color-brand-blue: #2459C4;
+  --color-gold: #C9972B;
+  --color-gold-bright: #E2B54C;
+  --color-gold-deep: #8A6414;
+  --color-gold-soft: #FBF5E6;
+  --color-ivory: #F4F5F7;
+  --color-raised: #F8F9FB;
+  --color-inset: #EFF1F4;
+  --color-paper: #FFFFFF;
+  --color-line: #E6E8EC;
+  --color-line-subtle: #EEF0F3;
+  --color-line-strong: #D3D7DE;
+  --color-body: #1F2937;
+  --color-muted: #4B5563;
+  --color-subtle: #6B7280;
+  --color-ok: #0E7A55;
+  --color-warn: #B45309;
+  --color-bad: #B42318;
+  --color-info: #2459C4;
+
+  --font-display: "Manrope", "Inter", -apple-system, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --radius-card: 14px;
 }
-html, body, #root { height: 100%; }
-body { background: var(--color-ivory); color: var(--color-body); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-.num { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Base element styles live in @layer base so Tailwind utilities always win. */
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100vh;
+  }
+
+  body {
+    background-color: var(--gp-surface-page);
+    color: var(--gp-ink-body);
+    font-family: var(--gp-font-sans);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--gp-font-display);
+    letter-spacing: -0.02em;
+  }
+
+  :is(a, button, input, select, textarea):focus-visible {
+    outline: none;
+    border-color: var(--gp-border-focus);
+    box-shadow: var(--gp-shadow-focus);
+  }
+
+  ::selection {
+    background: #F1CF7A;
+    color: #0B1220;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--gp-font-display);
+}
+
+/* Brand mark: three stacked ingots */
+.gp-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--gp-gradient-gold);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 10px -4px rgba(156, 112, 25, 0.6);
+}
+.gp-mark svg {
+  width: 18px;
+  height: 18px;
+  color: #3B2A05;
+}
+
+.gp-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gp-ink-subtle);
+}
+
+.gp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: var(--gp-accent-gold-tint);
+  border: 1px solid var(--gp-accent-gold-border);
+  color: var(--gp-accent-gold-ink);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gp-chip-solid {
+  background: var(--gp-gradient-gold);
+  border-color: transparent;
+  color: #2E2104;
+}
+
+.gp-badge-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: var(--gp-accent-gold);
+  color: #1F1603;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-progress {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--gp-surface-inset-alt);
+  overflow: hidden;
+}
+.gp-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--gp-gradient-signal);
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dark hero tiles (balance, reserve, identity cards) */
+.gp-hero-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 100% 0%, #183F73 0%, transparent 55%),
+    linear-gradient(160deg, #0D2B52 0%, #071A33 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: var(--gp-shadow-raised);
+}
+.gp-hero-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(120deg, transparent 20%, #000 90%);
+}
+.gp-hero-glow::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 380px;
+  height: 380px;
+  right: -140px;
+  bottom: -200px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(226, 181, 76, 0.32) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+/* Sidebar */
+.gp-sidebar {
+  background:
+    radial-gradient(90% 40% at 0% 0%, rgba(36, 89, 196, 0.25) 0%, transparent 70%),
+    linear-gradient(180deg, #0B2545 0%, #061A33 100%);
+}
+
+/* Subtle entrance */
+@keyframes gp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.gp-rise {
+  animation: gp-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Thin scrollbars */
+.gp-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.gp-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Themed range slider: gold fill up to --p, neutral track after */
+.gp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #E2B54C 0%, #C9972B var(--p, 50%), var(--gp-surface-inset-alt) var(--p, 50%));
+  cursor: pointer;
+}
+.gp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid #0B2545;
+  box-shadow: 0 2px 6px rgba(11, 37, 69, 0.25);
+}
+.gp-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid #0B2545;
+  box-shadow: 0 2px 6px rgba(11, 37, 69, 0.25);
+}
+
+/* Urdu wordmark (Nastaliq) */
+.font-urdu {
+  font-family: "Noto Nastaliq Urdu", serif;
+  line-height: 1.9;
+}
+
+/* Dark inset panels used inside forms (mint capacity, bar checks) */
+.gp-dark-canvas {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 20px;
+  color: #fff;
+  background: linear-gradient(160deg, #0D2B52 0%, #071A33 100%);
+  box-shadow: var(--gp-shadow-raised);
+}
+.gp-dark-panel {
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 12px 14px;
+  color: var(--gp-brand-on-dark);
+}
+
+/* Page canvas art: dotted field + logo watermark, right edge fading to the middle */
+.gp-canvas-dots {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 55vw;
+  pointer-events: none;
+  z-index: 0;
+  background-image: radial-gradient(rgba(11, 37, 69, 0.16) 1.1px, transparent 1.3px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, rgba(0, 0, 0, 0.55) 40%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, rgba(0, 0, 0, 0.55) 40%, transparent 100%);
+}
+.gp-canvas-logo {
+  position: fixed;
+  right: -6vw;
+  top: 52%;
+  width: min(46vw, 620px);
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 0;
+  color: #0b2545;
+  opacity: 0.07;
+}
